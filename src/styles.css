@@ -1201,3 +1201,82 @@ input[type='range'] {
   color: var(--text-muted);
   margin: 0;
 }
+
+/* ── Guided Tour ── */
+.tour-root {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+}
+
+.tour-spot {
+  position: fixed;
+  border-radius: 10px;
+  box-shadow: 0 0 0 9999px rgba(6, 5, 4, 0.74);
+  outline: 2px solid var(--gold-bright);
+  transition: all 0.3s ease;
+  pointer-events: none;
+}
+
+.tour-card {
+  position: fixed;
+  background: #1c1915;
+  border: 1px solid var(--gold);
+  border-radius: 12px;
+  padding: 14px 16px;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.7);
+  transition: top 0.3s ease, left 0.3s ease;
+}
+
+.tour-card h4 {
+  font-family: var(--serif);
+  font-size: 1.2rem;
+  color: var(--gold-bright);
+  margin-bottom: 6px;
+}
+
+.tour-card p {
+  font-size: 0.84rem;
+  line-height: 1.55;
+  color: var(--text-soft);
+}
+
+.tour-count {
+  font-family: var(--mono);
+  font-size: 0.66rem;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+
+.tour-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 12px;
+  align-items: center;
+}
+
+.welcome-box {
+  max-width: 520px;
+}
+
+/* ── Collapsible advanced panel ── */
+details.advanced > summary {
+  cursor: pointer;
+  list-style: none;
+}
+
+details.advanced > summary::-webkit-details-marker {
+  display: none;
+}
+
+details.advanced > summary .panel-label::before {
+  content: '▸ ';
+}
+
+details.advanced[open] > summary .panel-label::before {
+  content: '▾ ';
+}
+
+details.advanced[open] > summary {
+  margin-bottom: 8px;
+}

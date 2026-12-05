@@ -13,6 +13,9 @@ import { PianoEngine } from './audio/pianoEngine';
 import { PIANOLA_PIECES, PianolaPiece } from './data/pianolaPieces';
 import { GUIDE_HTML, Lang, RESEARCH_HTML, UI_TEXT } from './data/i18n';
 import { HarpCanvas } from './ui/harpCanvas';
+import { maybeShowWelcome, startTour } from './ui/tour';
+
+let advancedOpen = false;
 
 // Application State
 let lang: Lang = 'es';
@@ -730,6 +733,7 @@ function renderApp(): void {
           </div>
         </div>
         <div class="top-actions">
+          <button class="btn primary" id="btn-tour">🧭 ${lang === 'es' ? 'Recorrido' : 'Tour'}</button>
           <button class="btn" id="btn-guide">📘 ${txt.guideBtn}</button>
           <button class="btn" id="btn-research">📖 ${txt.researchBtn}</button>
           <button class="btn" id="btn-lab">🔬 ${txt.labBtn}</button>
@@ -964,7 +968,7 @@ function renderApp(): void {
       </main>
 
       <!-- 3. Live Educational Telemetry Deck (Locked Height & Columns) -->
-      <section class="edu-telemetry-grid">
+      <section class="edu-telemetry-grid" id="edu-telemetry">
         <div class="panel-card">
           <div class="panel-label">
             <span>${txt.eduMetamorphTitle}</span>
@@ -1009,11 +1013,13 @@ function renderApp(): void {
       </section>
 
       <!-- 4. Acoustic Calibration Strip -->
-      <section class="panel-card">
-        <div class="panel-label">
-          <span>${txt.acousticTitle}</span>
-          <span>${lang === 'es' ? 'Simulación física en vivo' : 'Live physical simulation'}</span>
-        </div>
+      <details class="panel-card advanced" id="advanced-panel" ${advancedOpen ? 'open' : ''}>
+        <summary>
+          <div class="panel-label">
+            <span>${txt.acousticTitle}</span>
+            <span>${lang === 'es' ? 'Opcional · para curiosos' : 'Optional · for the curious'}</span>
+          </div>
+        </summary>
         <div class="calibration-grid">
           <div class="slider-item">
             <div class="slider-head"><span>${txt.hammer}</span><span class="val" id="val-hammer">${Math.round(uiParams.hammerHardness * 100)}%</span></div>
@@ -1051,7 +1057,7 @@ function renderApp(): void {
             <span class="slider-tip">${lang === 'es' ? 'Salida estéreo con limitador suave' : 'Stereo output with soft limiter'}</span>
           </div>
         </div>
-      </section>
+      </details>
 
       <!-- 6. Footer Credits -->
       <footer class="footer-credits">
@@ -1177,6 +1183,11 @@ function bindEvents(): void {
   });
 
   document.getElementById('btn-ab-toggle')?.addEventListener('click', () => toggleAbComparison());
+
+  document.getElementById('btn-tour')?.addEventListener('click', () => startTour(() => lang));
+  document.getElementById('advanced-panel')?.addEventListener('toggle', (e) => {
+    advancedOpen = (e.currentTarget as HTMLDetailsElement).open;
+  });
 
   document.getElementById('btn-toggle-dossier')?.addEventListener('click', (e) => {
     showPieceDossier = !showPieceDossier;
@@ -1404,3 +1415,4 @@ window.addEventListener('keyup', (e) => {
 });
 
 renderApp();
+maybeShowWelcome(() => lang);
