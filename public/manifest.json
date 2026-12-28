@@ -1,0 +1,17 @@
+{
+  "name": "Sonido 13 · Piano Metamorfoseador de Julián Carrillo",
+  "short_name": "Sonido 13",
+  "description": "Recreación virtual por modelado físico del piano de tercios de tono (18-EDO) de Julián Carrillo (Carl Sauter, 1958).",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#13110f",
+  "theme_color": "#191613",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "./og-preview.png",
+      "sizes": "1440x1040",
+      "type": "image/png"
+    }
+  ]
+}

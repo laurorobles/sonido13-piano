@@ -16,6 +16,9 @@ import { HarpCanvas } from './ui/harpCanvas';
 import { maybeShowWelcome, startTour } from './ui/tour';
 
 let advancedOpen = false;
+type MobileTab = 'play' | 'listen' | 'learn' | 'settings';
+let mobileTab: MobileTab = 'play';
+const activePointers = new Map<number, number>(); // pointerId -> keyIndex (true multi-touch!)
 
 // Application State
 let lang: Lang = 'es';
@@ -27,7 +30,7 @@ let showCarrilloNumbers = true;
 let showQwertyHints = true;
 let showPieceDossier = true;
 let autoSwitchPieceVariant = true;
-let keyboardZoom = 1.0;
+let keyboardZoom = window.innerWidth <= 760 ? 2.6 : 1.0;
 let qwertyBaseIndex = 39; // C4 on 88-key board; Z/X shifts by ±12 keys
 let sustainDown = false;
 let unaCordaDown = false;
@@ -475,9 +478,15 @@ function updatePianolaUi(): void {
   if (playBtn) {
     playBtn.textContent = pianolaPlaying ? `⏸ ${t().pause}` : `▶ ${t().play}`;
   }
+  const mpPlay = document.getElementById('mp-play');
+  if (mpPlay) {
+    mpPlay.textContent = pianolaPlaying ? '⏸' : '▶';
+  }
   if (fill) {
     const pct = Math.min(100, (pianolaTime / piece.durationSec) * 100);
     fill.style.width = `${pct}%`;
+    const mpFill = document.getElementById('mp-progress-fill');
+    if (mpFill) mpFill.style.width = `${pct}%`;
   }
   if (timeEl) {
     timeEl.textContent = `${pianolaTime.toFixed(1)}s / ${piece.durationSec.toFixed(1)}s`;
@@ -546,6 +555,38 @@ function applyKeyboardZoom(newZoom: number): void {
   }
 }
 
+function updateMinimapThumb(): void {
+  const scrollEl = document.querySelector('.keyboard-scroll') as HTMLElement | null;
+  const thumb = document.getElementById('minimap-thumb');
+  if (!scrollEl || !thumb || scrollEl.scrollWidth <= 0) return;
+  const viewFrac = Math.min(1, scrollEl.clientWidth / scrollEl.scrollWidth);
+  const leftFrac = scrollEl.scrollLeft / scrollEl.scrollWidth;
+  thumb.style.width = `${Math.max(12, viewFrac * 100)}%`;
+  thumb.style.left = `${Math.min(100 - viewFrac * 100, leftFrac * 100)}%`;
+}
+
+function jumpKeyboardByKeys(deltaKeys: number): void {
+  const scrollEl = document.querySelector('.keyboard-scroll') as HTMLElement | null;
+  if (!scrollEl) return;
+  const pxPerKey = scrollEl.scrollWidth / Math.max(1, keys.length);
+  scrollEl.scrollTo({
+    left: Math.max(0, Math.min(scrollEl.scrollWidth - scrollEl.clientWidth, scrollEl.scrollLeft + deltaKeys * pxPerKey)),
+    behavior: 'smooth',
+  });
+}
+
+function setMobileTab(tab: MobileTab): void {
+  mobileTab = tab;
+  const shell = document.querySelector('.app-shell');
+  if (shell) shell.setAttribute('data-mobile-tab', tab);
+  document.querySelectorAll('#mobile-tab-bar [data-tab]').forEach((b) => {
+    b.classList.toggle('active', (b as HTMLElement).dataset.tab === tab);
+  });
+  if (tab === 'play') {
+    requestAnimationFrame(() => updateMinimapThumb());
+  }
+}
+
 function rebuildKeyboardDOM(): void {
   const track = document.getElementById('keyboard-track');
   const rollTrack = document.getElementById('roll-track');
@@ -568,17 +609,17 @@ function rebuildKeyboardDOM(): void {
   const whiteKeys = keys.filter((k) => !k.isBlack);
   const whiteCount = whiteKeys.length;
 
-  let isPointerDown = false;
-  let lastDragKey = -1;
-
-  const stopDrag = () => {
-    if (isPointerDown && lastDragKey >= 0) {
-      triggerNoteOff(lastDragKey);
-      lastDragKey = -1;
+  const handleKeyDown = (e: PointerEvent, keyIndex: number) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const prev = activePointers.get(e.pointerId);
+    if (prev !== undefined && prev !== keyIndex) triggerNoteOff(prev);
+    activePointers.set(e.pointerId, keyIndex);
+    triggerNoteOn(keyIndex, 0.8);
+    if (e.pointerType === 'touch' && navigator.vibrate) {
+      navigator.vibrate(5);
     }
-    isPointerDown = false;
   };
-  window.addEventListener('pointerup', stopDrag, { once: false });
 
   const whiteIndexMap = new Map<number, number>();
   whiteKeys.forEach((k, wIdx) => {
@@ -605,25 +646,7 @@ function rebuildKeyboardDOM(): void {
       btn.appendChild(lbl);
     }
 
-    btn.addEventListener('pointerdown', (e) => {
-      e.preventDefault();
-      isPointerDown = true;
-      lastDragKey = k.index;
-      triggerNoteOn(k.index, 0.8);
-    });
-    btn.addEventListener('pointerenter', () => {
-      if (isPointerDown && lastDragKey !== k.index) {
-        if (lastDragKey >= 0) triggerNoteOff(lastDragKey);
-        lastDragKey = k.index;
-        triggerNoteOn(k.index, 0.72);
-      }
-    });
-    btn.addEventListener('pointerup', () => {
-      triggerNoteOff(k.index);
-      isPointerDown = false;
-      lastDragKey = -1;
-    });
-
+    btn.addEventListener('pointerdown', (e) => handleKeyDown(e, k.index));
     track.appendChild(btn);
   });
 
@@ -665,29 +688,25 @@ function rebuildKeyboardDOM(): void {
       btn.appendChild(lbl);
     }
 
-    btn.addEventListener('pointerdown', (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      isPointerDown = true;
-      lastDragKey = k.index;
-      triggerNoteOn(k.index, 0.8);
-    });
-    btn.addEventListener('pointerenter', () => {
-      if (isPointerDown && lastDragKey !== k.index) {
-        if (lastDragKey >= 0) triggerNoteOff(lastDragKey);
-        lastDragKey = k.index;
-        triggerNoteOn(k.index, 0.72);
-      }
-    });
-    btn.addEventListener('pointerup', (e) => {
-      e.stopPropagation();
-      triggerNoteOff(k.index);
-      isPointerDown = false;
-      lastDragKey = -1;
-    });
-
+    btn.addEventListener('pointerdown', (e) => handleKeyDown(e, k.index));
     track.appendChild(btn);
   });
+
+  // Multi-touch glissando & per-finger release
+  track.onpointermove = (e: PointerEvent) => {
+    if (!activePointers.has(e.pointerId)) return;
+    const hit = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-key-index]') as HTMLElement | null;
+    if (!hit) return;
+    const newIdx = Number(hit.dataset.keyIndex);
+    const oldIdx = activePointers.get(e.pointerId);
+    if (oldIdx !== undefined && oldIdx !== newIdx) {
+      triggerNoteOff(oldIdx);
+      activePointers.set(e.pointerId, newIdx);
+      triggerNoteOn(newIdx, 0.72);
+    }
+  };
+
+  requestAnimationFrame(() => updateMinimapThumb());
 }
 
 function selectPiece(pieceId: string): void {
@@ -722,7 +741,7 @@ function renderApp(): void {
   const isComparing12 = currentVariant === 'estandar';
 
   app.innerHTML = `
-    <div class="app-shell">
+    <div class="app-shell" data-mobile-tab="${mobileTab}">
       <header class="top-bar">
         <div class="brand">
           <h1>${txt.brandTitle}</h1>
@@ -934,6 +953,15 @@ function renderApp(): void {
           </div>
         </div>
 
+        <!-- Mobile-only Minimap & Octave Scrubber -->
+        <div class="mobile-minimap-bar" id="mobile-minimap-bar">
+          <button type="button" class="btn" id="btn-mm-left">◀ −${v.edo}</button>
+          <div class="minimap-track" id="minimap-track" title="${lang === 'es' ? 'Toca para mover el teclado' : 'Tap to move keyboard'}">
+            <div class="minimap-thumb" id="minimap-thumb"></div>
+          </div>
+          <button type="button" class="btn" id="btn-mm-right">+${v.edo} ▶</button>
+        </div>
+
         <div class="keyboard-scroll">
           <div class="roll-track" id="roll-track">
             <canvas id="roll-canvas"></canvas>
@@ -1059,6 +1087,18 @@ function renderApp(): void {
         </div>
       </details>
 
+      <!-- Mobile-only Learn Tab Content -->
+      <section class="mobile-learn-panel" id="mobile-learn-panel">
+        <div class="panel-card">
+          <div class="panel-label"><span>📘 ${txt.guideTitle}</span></div>
+          <div class="modal-body" style="padding:4px 0;overflow:visible">${GUIDE_HTML[lang]}</div>
+        </div>
+        <div class="panel-card">
+          <div class="panel-label"><span>📖 ${txt.researchBtn} · Sonido 13</span></div>
+          <div class="modal-body" style="padding:4px 0;overflow:visible">${RESEARCH_HTML[lang]}</div>
+        </div>
+      </section>
+
       <!-- 6. Footer Credits -->
       <footer class="footer-credits">
         <div>${txt.footerShortcuts}</div>
@@ -1071,6 +1111,32 @@ function renderApp(): void {
           <a href="https://extasisrecords.bandcamp.com" target="_blank" rel="noopener noreferrer" class="footer-link">@extasisrecords</a>
         </div>
       </footer>
+
+      <!-- Mobile-only Persistent Mini-Player -->
+      <div class="mobile-mini-player" id="mobile-mini-player">
+        <div class="mp-progress"><div class="mp-progress-fill" id="mp-progress-fill"></div></div>
+        <button type="button" class="btn primary mp-play-btn" id="mp-play">${pianolaPlaying ? '⏸' : '▶'}</button>
+        <div class="mp-title" id="mp-title">${lang === 'es' ? piece.shortEs : piece.shortEn}</div>
+        <button type="button" class="btn ab-btn ${isComparing12 ? 'comparing' : ''}" id="mp-ab">
+          ${isComparing12 ? (lang === 'es' ? '⇄ Volver' : '⇄ Back') : lang === 'es' ? '⇄ Normal' : '⇄ Normal'}
+        </button>
+      </div>
+
+      <!-- Mobile-only 4-Tab Bottom Navigation -->
+      <nav class="mobile-tab-bar" id="mobile-tab-bar" aria-label="Navegación móvil">
+        <button type="button" class="m-tab ${mobileTab === 'play' ? 'active' : ''}" data-tab="play">
+          <span class="m-ico">🎹</span><span>${lang === 'es' ? 'Tocar' : 'Play'}</span>
+        </button>
+        <button type="button" class="m-tab ${mobileTab === 'listen' ? 'active' : ''}" data-tab="listen">
+          <span class="m-ico">🎧</span><span>${lang === 'es' ? 'Escuchar' : 'Listen'}</span>
+        </button>
+        <button type="button" class="m-tab ${mobileTab === 'learn' ? 'active' : ''}" data-tab="learn">
+          <span class="m-ico">📖</span><span>${lang === 'es' ? 'Aprender' : 'Learn'}</span>
+        </button>
+        <button type="button" class="m-tab ${mobileTab === 'settings' ? 'active' : ''}" data-tab="settings">
+          <span class="m-ico">⚙️</span><span>${lang === 'es' ? 'Ajustes' : 'Settings'}</span>
+        </button>
+      </nav>
     </div>
 
     <!-- Interactive Guide Modal -->
@@ -1184,9 +1250,32 @@ function bindEvents(): void {
 
   document.getElementById('btn-ab-toggle')?.addEventListener('click', () => toggleAbComparison());
 
-  document.getElementById('btn-tour')?.addEventListener('click', () => startTour(() => lang));
+  document.getElementById('btn-tour')?.addEventListener('click', () => startTour(() => lang, setMobileTab));
   document.getElementById('advanced-panel')?.addEventListener('toggle', (e) => {
     advancedOpen = (e.currentTarget as HTMLDetailsElement).open;
+  });
+
+  // Mobile navigation, mini-player & minimap bindings
+  document.querySelectorAll('#mobile-tab-bar [data-tab]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const tab = (btn as HTMLElement).dataset.tab as MobileTab;
+      if (tab) setMobileTab(tab);
+    });
+  });
+  document.getElementById('mp-play')?.addEventListener('click', () => togglePianola());
+  document.getElementById('mp-ab')?.addEventListener('click', () => toggleAbComparison());
+  document.getElementById('mp-title')?.addEventListener('click', () => setMobileTab('listen'));
+
+  document.getElementById('btn-mm-left')?.addEventListener('click', () => jumpKeyboardByKeys(-VARIANTS[currentVariant].edo));
+  document.getElementById('btn-mm-right')?.addEventListener('click', () => jumpKeyboardByKeys(VARIANTS[currentVariant].edo));
+  document.querySelector('.keyboard-scroll')?.addEventListener('scroll', () => updateMinimapThumb(), { passive: true });
+  document.getElementById('minimap-track')?.addEventListener('pointerdown', (e) => {
+    const trackEl = e.currentTarget as HTMLElement;
+    const scrollEl = document.querySelector('.keyboard-scroll') as HTMLElement | null;
+    if (!scrollEl) return;
+    const rect = trackEl.getBoundingClientRect();
+    const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+    scrollEl.scrollTo({ left: ratio * scrollEl.scrollWidth - scrollEl.clientWidth / 2, behavior: 'smooth' });
   });
 
   document.getElementById('btn-toggle-dossier')?.addEventListener('click', (e) => {
@@ -1414,5 +1503,33 @@ window.addEventListener('keyup', (e) => {
   }
 });
 
+// Release any multi-touch pointer globally
+const releasePointer = (e: PointerEvent) => {
+  const keyIdx = activePointers.get(e.pointerId);
+  if (keyIdx !== undefined) {
+    activePointers.delete(e.pointerId);
+    triggerNoteOff(keyIdx);
+  }
+};
+window.addEventListener('pointerup', releasePointer);
+window.addEventListener('pointercancel', releasePointer);
+
+// Unlock/resume AudioContext cleanly on iOS/Android
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && engine.isReady()) {
+    engine.init().catch(() => {});
+  }
+});
+
 renderApp();
-maybeShowWelcome(() => lang);
+// Center keyboard on Middle C on initial mobile load
+if (window.innerWidth <= 760) {
+  requestAnimationFrame(() => {
+    const scrollEl = document.querySelector('.keyboard-scroll') as HTMLElement | null;
+    if (scrollEl) {
+      scrollEl.scrollLeft = Math.max(0, scrollEl.scrollWidth * 0.42 - scrollEl.clientWidth / 2);
+      updateMinimapThumb();
+    }
+  });
+}
+maybeShowWelcome(() => lang, setMobileTab);

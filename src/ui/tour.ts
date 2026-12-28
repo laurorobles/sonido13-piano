@@ -2,11 +2,12 @@ type L = 'es' | 'en';
 
 interface TourStep {
   selector: string;
+  mobileTab?: 'play' | 'listen' | 'learn' | 'settings';
   es: [string, string];
   en: [string, string];
 }
 
-const STEPS: TourStep[] = [
+const DESKTOP_STEPS: TourStep[] = [
   {
     selector: '.rep-pills',
     es: ['1. Elige una pieza', 'Aquí hay 10 piezas listas para escuchar. Si no sabes por dónde empezar, prueba «10 · Paseo Guiado» o «2 · Bach Transformado».'],
@@ -49,9 +50,45 @@ const STEPS: TourStep[] = [
   },
 ];
 
+const MOBILE_STEPS: TourStep[] = [
+  {
+    selector: '.keyboard-scroll',
+    mobileTab: 'play',
+    es: ['1. Toca con varios dedos', 'El teclado es multitáctil: toca acordes con tus dedos. Los puntos dorados marcan cada nueva octava (18 teclas en vez de 12).'],
+    en: ['1. Play with multiple fingers', 'The keyboard is multi-touch: play chords! Gold dots mark each new octave (18 keys instead of 12).'],
+  },
+  {
+    selector: '#mobile-minimap-bar',
+    mobileTab: 'play',
+    es: ['2. Muévete por las 88 teclas', 'Usa los botones ◀ y ▶ para saltar de octava en octava o toca el minimapa para viajar a graves y agudos.'],
+    en: ['2. Glide across all 88 keys', 'Tap ◀ and ▶ to jump octave by octave, or tap the minimap to move between low and high notes.'],
+  },
+  {
+    selector: '#mobile-mini-player',
+    mobileTab: 'play',
+    es: ['3. Escucha y compara al instante', 'Dale a ▶ para oír la pianola y pulsa ⇄ Normal mientras suena para comparar con un piano común.'],
+    en: ['3. Listen & compare live', 'Tap ▶ to play the pianola and tap ⇄ Normal while it plays to compare with a standard piano.'],
+  },
+  {
+    selector: '#mobile-tab-bar',
+    mobileTab: 'play',
+    es: ['4. Navega en 4 pestañas', 'Cambia entre Tocar, Escuchar (10 piezas con historia), Aprender (fotos y sonidos) y Ajustes (5 pianos de Carrillo).'],
+    en: ['4. Explore 4 tabs', 'Switch between Play, Listen (10 pieces with stories), Learn (photos & sounds), and Settings (5 Carrillo pianos).'],
+  },
+];
+
 let root: HTMLDivElement | null = null;
 let idx = 0;
 let getLang: () => L = () => 'es';
+let onMobileTab: ((tab: 'play' | 'listen' | 'learn' | 'settings') => void) | null = null;
+
+function isMobile(): boolean {
+  return window.innerWidth <= 760;
+}
+
+function activeSteps(): TourStep[] {
+  return isMobile() ? MOBILE_STEPS : DESKTOP_STEPS;
+}
 
 function close(): void {
   root?.remove();
@@ -68,18 +105,21 @@ function onKey(e: KeyboardEvent): void {
 }
 
 function go(d: number): void {
+  const steps = activeSteps();
   const n = idx + d;
   if (n < 0) return;
-  if (n >= STEPS.length) return close();
+  if (n >= steps.length) return close();
   idx = n;
   show();
 }
 
 function place(): void {
   if (!root) return;
+  const steps = activeSteps();
+  const step = steps[Math.min(idx, steps.length - 1)];
   const spot = root.querySelector('.tour-spot') as HTMLElement;
   const card = root.querySelector('.tour-card') as HTMLElement;
-  const el = document.querySelector(STEPS[idx].selector) as HTMLElement | null;
+  const el = document.querySelector(step.selector) as HTMLElement | null;
   if (!el) return;
   const r = el.getBoundingClientRect();
   const pad = 6;
@@ -91,6 +131,15 @@ function place(): void {
   const cw = Math.min(360, window.innerWidth - 24);
   card.style.width = `${cw}px`;
   const ch = card.offsetHeight || 170;
+
+  if (isMobile()) {
+    const placeAbove = r.top > window.innerHeight * 0.45;
+    const top = placeAbove ? Math.max(12, r.top - ch - 14) : Math.min(window.innerHeight - ch - 14, r.bottom + 14);
+    card.style.top = `${top}px`;
+    card.style.left = `${Math.max(12, (window.innerWidth - cw) / 2)}px`;
+    return;
+  }
+
   const below = window.innerHeight - r.bottom > ch + 24;
   const top = below ? r.bottom + 14 : Math.max(12, r.top - ch - 14);
   const left = Math.max(12, Math.min(window.innerWidth - cw - 12, r.left + r.width / 2 - cw / 2));
@@ -100,13 +149,17 @@ function place(): void {
 
 function show(): void {
   if (!root) return;
+  const steps = activeSteps();
   const lang = getLang();
-  const step = STEPS[idx];
+  const step = steps[idx];
+  if (isMobile() && step.mobileTab && onMobileTab) {
+    onMobileTab(step.mobileTab);
+  }
   const [title, body] = step[lang];
   const card = root.querySelector('.tour-card') as HTMLElement;
-  const last = idx === STEPS.length - 1;
+  const last = idx === steps.length - 1;
   card.innerHTML = `
-    <div class="tour-count">${idx + 1} / ${STEPS.length}</div>
+    <div class="tour-count">${idx + 1} / ${steps.length}</div>
     <h4>${title}</h4>
     <p>${body}</p>
     <div class="tour-actions">
@@ -120,13 +173,19 @@ function show(): void {
   card.querySelector('[data-t="next"]')?.addEventListener('click', () => go(1));
 
   const el = document.querySelector(step.selector) as HTMLElement | null;
-  el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  if (!isMobile()) {
+    el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
   place();
-  setTimeout(place, 380);
+  setTimeout(place, 340);
 }
 
-export function startTour(langGetter: () => L): void {
+export function startTour(
+  langGetter: () => L,
+  mobileTabSetter?: (tab: 'play' | 'listen' | 'learn' | 'settings') => void
+): void {
   getLang = langGetter;
+  onMobileTab = mobileTabSetter ?? null;
   root?.remove();
   idx = 0;
   root = document.createElement('div');
@@ -138,7 +197,10 @@ export function startTour(langGetter: () => L): void {
   show();
 }
 
-export function maybeShowWelcome(langGetter: () => L): void {
+export function maybeShowWelcome(
+  langGetter: () => L,
+  mobileTabSetter?: (tab: 'play' | 'listen' | 'learn' | 'settings') => void
+): void {
   if (localStorage.getItem('sonido13-tour-seen')) return;
   const lang = langGetter();
   const w = document.createElement('div');
@@ -167,7 +229,7 @@ export function maybeShowWelcome(langGetter: () => L): void {
   };
   w.querySelector('[data-w="yes"]')?.addEventListener('click', () => {
     done();
-    startTour(langGetter);
+    startTour(langGetter, mobileTabSetter);
   });
   w.querySelector('[data-w="no"]')?.addEventListener('click', done);
 }

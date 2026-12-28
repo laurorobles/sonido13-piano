@@ -1280,3 +1280,285 @@ details.advanced[open] > summary .panel-label::before {
 details.advanced[open] > summary {
   margin-bottom: 8px;
 }
+
+/* ── Mobile-Only Elements (Hidden on Desktop) ── */
+.mobile-minimap-bar,
+.mobile-learn-panel,
+.mobile-mini-player,
+.mobile-tab-bar {
+  display: none;
+}
+
+.keyboard-track {
+  touch-action: none;
+}
+
+@media (max-width: 760px) {
+  body {
+    padding: 8px 10px calc(126px + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* Compact single-row mobile header */
+  .top-bar {
+    padding: 2px 0 8px;
+    gap: 8px;
+  }
+
+  .brand h1 {
+    font-size: 1.18rem;
+    letter-spacing: 0.08em;
+  }
+
+  .brand-meta {
+    display: none;
+  }
+
+  #btn-guide,
+  #btn-research,
+  #btn-lab,
+  #btn-export,
+  #btn-midi,
+  .top-actions a[title='GitHub'] {
+    display: none;
+  }
+
+  /* Mobile Tab Visibility Switching */
+  .app-shell[data-mobile-tab='play'] .top-console-card,
+  .app-shell[data-mobile-tab='play'] .mobile-learn-panel,
+  .app-shell[data-mobile-tab='play'] #advanced-panel,
+  .app-shell[data-mobile-tab='play'] .footer-credits {
+    display: none;
+  }
+
+  .app-shell[data-mobile-tab='listen'] .piano-cabinet,
+  .app-shell[data-mobile-tab='listen'] #edu-telemetry,
+  .app-shell[data-mobile-tab='listen'] .mobile-learn-panel,
+  .app-shell[data-mobile-tab='listen'] #advanced-panel,
+  .app-shell[data-mobile-tab='listen'] .footer-credits,
+  .app-shell[data-mobile-tab='listen'] .instrument-selector-row {
+    display: none;
+  }
+
+  .app-shell[data-mobile-tab='learn'] .top-console-card,
+  .app-shell[data-mobile-tab='learn'] .piano-cabinet,
+  .app-shell[data-mobile-tab='learn'] #edu-telemetry,
+  .app-shell[data-mobile-tab='learn'] #advanced-panel {
+    display: none;
+  }
+
+  .app-shell[data-mobile-tab='learn'] .mobile-learn-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .app-shell[data-mobile-tab='settings'] .piano-cabinet,
+  .app-shell[data-mobile-tab='settings'] #edu-telemetry,
+  .app-shell[data-mobile-tab='settings'] .mobile-learn-panel,
+  .app-shell[data-mobile-tab='settings'] .rep-pills,
+  .app-shell[data-mobile-tab='settings'] .transport-bar,
+  .app-shell[data-mobile-tab='settings'] .live-ticker,
+  .app-shell[data-mobile-tab='settings'] .piece-dossier-inline {
+    display: none;
+  }
+
+  .app-shell[data-mobile-tab='settings'] .instrument-selector-row {
+    border-bottom: none;
+    padding-bottom: 0;
+  }
+
+  /* Compact Harp & Spacious Touch Keyboard */
+  .harp-stage {
+    height: 84px;
+  }
+
+  .fallboard {
+    padding: 6px 10px;
+    gap: 6px;
+  }
+
+  .sauter-decal,
+  .desk-tools,
+  .qwerty-badge,
+  .keybed-legend.right {
+    display: none;
+  }
+
+  .notation-hud {
+    height: auto;
+    padding: 6px 8px;
+  }
+
+  .mobile-minimap-bar {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px;
+    background: #12100d;
+    border-bottom: 1px solid rgba(212, 175, 106, 0.18);
+  }
+
+  .mobile-minimap-bar .btn {
+    min-height: 34px;
+    padding: 4px 10px;
+    font-family: var(--mono);
+    font-size: 0.75rem;
+  }
+
+  .minimap-track {
+    position: relative;
+    height: 22px;
+    background: repeating-linear-gradient(
+      90deg,
+      rgba(244, 239, 228, 0.25) 0 4px,
+      rgba(20, 18, 15, 0.8) 4px 5px
+    );
+    border: 1px solid rgba(212, 175, 106, 0.28);
+    border-radius: 5px;
+    cursor: pointer;
+    overflow: hidden;
+  }
+
+  .minimap-thumb {
+    position: absolute;
+    top: 1px;
+    bottom: 1px;
+    background: rgba(242, 210, 139, 0.34);
+    border: 1.5px solid var(--gold-bright);
+    border-radius: 4px;
+    pointer-events: none;
+  }
+
+  .roll-track {
+    height: 36px;
+  }
+
+  .keyboard-track {
+    height: 176px;
+  }
+
+  .pedals-bar {
+    padding: 8px 10px;
+  }
+
+  .pedal-btn {
+    min-height: 44px;
+    justify-content: center;
+  }
+
+  /* Persistent Mini-Player */
+  .mobile-mini-player {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: calc(58px + env(safe-area-inset-bottom, 0px));
+    height: 48px;
+    padding: 0 12px;
+    background: rgba(24, 21, 18, 0.96);
+    backdrop-filter: blur(10px);
+    border-top: 1px solid var(--border-strong);
+    z-index: 90;
+  }
+
+  .mp-progress {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: rgba(212, 175, 106, 0.14);
+  }
+
+  .mp-progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--copper), var(--gold-bright));
+  }
+
+  .mp-play-btn {
+    width: 36px;
+    height: 34px;
+    padding: 0;
+    font-size: 0.9rem;
+  }
+
+  .mp-title {
+    flex: 1;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text-main);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: pointer;
+  }
+
+  /* 4-Tab Bottom Navigation Bar */
+  .mobile-tab-bar {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: calc(58px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    background: rgba(15, 13, 11, 0.98);
+    border-top: 1px solid var(--border-subtle);
+    z-index: 95;
+  }
+
+  .m-tab {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    font-size: 0.68rem;
+    font-family: var(--sans);
+    cursor: pointer;
+  }
+
+  .m-tab .m-ico {
+    font-size: 1.15rem;
+    line-height: 1;
+  }
+
+  .m-tab.active {
+    color: var(--gold-bright);
+    font-weight: 600;
+  }
+
+  /* Full-screen modals on mobile */
+  .modal-backdrop {
+    padding: 0;
+  }
+
+  .modal-box {
+    max-width: 100%;
+    max-height: 100dvh;
+    height: 100dvh;
+    border-radius: 0;
+    border: none;
+  }
+}
+
+/* Landscape Phone Mode: Full-screen playable piano */
+@media (max-height: 500px) and (pointer: coarse) {
+  .harp-stage,
+  .fallboard,
+  #edu-telemetry {
+    display: none;
+  }
+
+  .keyboard-track {
+    height: 58dvh;
+  }
+}
