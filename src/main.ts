@@ -10,6 +10,7 @@ import {
   generateScalaScl,
 } from './audio/tuning';
 import { PianoEngine } from './audio/pianoEngine';
+import { parseMidiToPianolaPiece } from './audio/midiParser';
 import { PIANOLA_PIECES, PianolaPiece } from './data/pianolaPieces';
 import { GUIDE_HTML, Lang, RESEARCH_HTML, UI_TEXT } from './data/i18n';
 import { HarpCanvas } from './ui/harpCanvas';
@@ -53,6 +54,7 @@ let lastPlayedKey: KeyInfo | null = null;
 let prevPlayedKey: KeyInfo | null = null;
 
 // Pianola state
+let customMidiPiece: PianolaPiece | null = null;
 let selectedPieceId = PIANOLA_PIECES[0].id;
 let pianolaPlaying = false;
 let pianolaTime = 0;
@@ -410,7 +412,22 @@ function startRollLoop(): void {
 }
 
 function getSelectedPiece(): PianolaPiece {
+  if (selectedPieceId === 'custom-midi' && customMidiPiece) return customMidiPiece;
   return PIANOLA_PIECES.find((p) => p.id === selectedPieceId) ?? PIANOLA_PIECES[0];
+}
+
+async function handleMidiFileLoad(file: File): Promise<void> {
+  try {
+    const buf = await file.arrayBuffer();
+    customMidiPiece = parseMidiToPianolaPiece(buf, file.name);
+    stopPianola();
+    selectedPieceId = 'custom-midi';
+    renderApp();
+    togglePianola();
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    alert(lang === 'es' ? `No se pudo leer el archivo MIDI: ${msg}` : `Could not read MIDI file: ${msg}`);
+  }
 }
 
 function stopPianola(): void {
@@ -852,12 +869,14 @@ function renderApp(): void {
         </div>
 
         <div class="rep-pills">
-          ${PIANOLA_PIECES.map(
-            (p) =>
-              `<button type="button" class="rep-pill ${p.id === selectedPieceId ? 'active' : ''}" data-piece-id="${p.id}">
-                ${lang === 'es' ? p.shortEs : p.shortEn}
-              </button>`
-          ).join('')}
+          ${[...PIANOLA_PIECES, ...(customMidiPiece ? [customMidiPiece] : [])]
+            .map(
+              (p) =>
+                `<button type="button" class="rep-pill ${p.id === selectedPieceId ? 'active' : ''}" data-piece-id="${p.id}">
+                  ${lang === 'es' ? p.shortEs : p.shortEn}
+                </button>`
+            )
+            .join('')}
         </div>
 
         <div class="transport-bar">
@@ -875,6 +894,10 @@ function renderApp(): void {
                     : '⇄ Compare: Carrillo ↔ Normal'
               }
             </button>
+            <button type="button" class="btn" id="btn-load-midi" title="${lang === 'es' ? 'Cargar cualquier archivo .mid' : 'Load any .mid file'}">
+              📂 ${lang === 'es' ? 'Cargar .mid' : 'Load .mid'}
+            </button>
+            <input type="file" id="midi-file-input" accept=".mid,.midi" hidden />
             <button type="button" class="btn ${showPieceDossier ? 'active' : ''}" id="btn-toggle-dossier" style="width:124px">
               ${
                 showPieceDossier
@@ -1392,6 +1415,13 @@ function bindEvents(): void {
 
   document.getElementById('btn-pianola-play')?.addEventListener('click', () => togglePianola());
   document.getElementById('btn-pianola-stop')?.addEventListener('click', () => stopPianola());
+  document.getElementById('btn-load-midi')?.addEventListener('click', () => {
+    (document.getElementById('midi-file-input') as HTMLInputElement | null)?.click();
+  });
+  document.getElementById('midi-file-input')?.addEventListener('change', (e) => {
+    const file = (e.currentTarget as HTMLInputElement).files?.[0];
+    if (file) handleMidiFileLoad(file);
+  });
   document.querySelector('.progress-track')?.addEventListener('pointerdown', (e) => {
     const el = e.currentTarget as HTMLElement;
     const r = el.getBoundingClientRect();
@@ -1577,6 +1607,18 @@ window.addEventListener('keyup', (e) => {
   if (idx !== undefined) {
     heldQwerty.delete(k);
     triggerNoteOff(idx);
+  }
+});
+
+// Drag & drop any .mid file onto the page
+window.addEventListener('dragover', (e) => {
+  e.preventDefault();
+});
+window.addEventListener('drop', (e) => {
+  e.preventDefault();
+  const file = e.dataTransfer?.files?.[0];
+  if (file && /\.midi?$/i.test(file.name)) {
+    handleMidiFileLoad(file);
   }
 });
 
