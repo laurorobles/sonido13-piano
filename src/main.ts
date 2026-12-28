@@ -900,6 +900,26 @@ function renderApp(): void {
 
       <!-- 2. Physical Piano Cabinet (Carl Sauter 1958) — Zero-Shift Fixed Geometry -->
       <main class="piano-cabinet">
+        <!-- Mobile-only 5-Piano Quick Switcher -->
+        <div class="mobile-variant-strip" id="mobile-variant-strip" role="group" aria-label="${txt.variantLabel}">
+          ${(
+            [
+              ['tercios', '18 · Tercios', '18 · Thirds'],
+              ['cuartos', '24 · Cuartos', '24 · Quarters'],
+              ['tonos-enteros', '6 · Tonos', '6 · Whole'],
+              ['dieciseisavos', '96 · 1/16', '96 · 1/16'],
+              ['estandar', '12 · Normal', '12 · Normal'],
+            ] as const
+          )
+            .map(
+              ([id, esLbl, enLbl]) =>
+                `<button type="button" class="mv-pill ${currentVariant === id ? 'active' : ''}" data-mobile-variant="${id}">${
+                  lang === 'es' ? esLbl : enLbl
+                }</button>`
+            )
+            .join('')}
+        </div>
+
         <div class="harp-stage">
           <canvas id="harp-canvas"></canvas>
         </div>
@@ -1256,6 +1276,12 @@ function bindEvents(): void {
   });
 
   // Mobile navigation, mini-player & minimap bindings
+  document.querySelectorAll('[data-mobile-variant]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const vId = (btn as HTMLElement).dataset.mobileVariant as VariantId;
+      if (vId && vId !== currentVariant) applyVariantLive(vId);
+    });
+  });
   document.querySelectorAll('#mobile-tab-bar [data-tab]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const tab = (btn as HTMLElement).dataset.tab as MobileTab;

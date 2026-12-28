@@ -1282,6 +1282,7 @@ details.advanced[open] > summary {
 }
 
 /* ── Mobile-Only Elements (Hidden on Desktop) ── */
+.mobile-variant-strip,
 .mobile-minimap-bar,
 .mobile-learn-panel,
 .mobile-mini-player,
@@ -1368,6 +1369,36 @@ details.advanced[open] > summary {
   }
 
   /* Compact Harp & Spacious Touch Keyboard */
+  .mobile-variant-strip {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 4px;
+    padding: 6px 8px;
+    background: #12100d;
+    border-bottom: 1px solid rgba(212, 175, 106, 0.18);
+  }
+
+  .mv-pill {
+    background: var(--bg-inset);
+    color: var(--text-muted);
+    border: 1px solid rgba(212, 175, 106, 0.18);
+    border-radius: 5px;
+    padding: 6px 2px;
+    font-size: 0.66rem;
+    font-weight: 500;
+    font-family: var(--sans);
+    cursor: pointer;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  .mv-pill.active {
+    background: rgba(212, 175, 106, 0.24);
+    color: var(--gold-bright);
+    border-color: var(--gold-bright);
+    font-weight: 700;
+  }
+
   .harp-stage {
     height: 84px;
   }
