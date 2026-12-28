@@ -20,6 +20,7 @@ class Sonido13PianoProcessor extends AudioWorkletProcessor {
         velocity: 0,
         held: false,
         sustained: false,
+        sostenuto: false,
         age: 0,
         pan: 0,
         numModes: 0,
@@ -55,6 +56,7 @@ class Sonido13PianoProcessor extends AudioWorkletProcessor {
     };
 
     this.sustainPedal = false;
+    this.sostenutoPedal = false;
     this.unaCorda = false;
 
     // 4-channel Hadamard FDN for spruce soundboard radiation
@@ -80,6 +82,8 @@ class Sonido13PianoProcessor extends AudioWorkletProcessor {
         this.releaseNote(msg.keyIndex);
       } else if (msg.type === 'sustain') {
         this.setSustain(msg.value);
+      } else if (msg.type === 'sostenuto') {
+        this.setSostenuto(msg.value);
       } else if (msg.type === 'unaCorda') {
         this.unaCorda = !!msg.value;
       } else if (msg.type === 'param') {
@@ -203,6 +207,9 @@ class Sonido13PianoProcessor extends AudioWorkletProcessor {
       } else if (edo === 18 && (absSteps === 24 || absSteps === 6)) {
         // 18-EDO major tenth (+24 steps) and major third (+6 steps)
         coupling = 0.022;
+      } else if (edo === 24 && (absSteps === 14 || absSteps === 10 || absSteps === 38)) {
+        // 24-EDO exact fifths (+14), fourths (+10) and twelfths (+38)
+        coupling = 0.032;
       } else if (edo === 12 && (absSteps === 7 || absSteps === 5 || absSteps === 19)) {
         // 12-EDO fifths and fourths (explicitly absent in 18-EDO!)
         coupling = 0.036;
@@ -239,6 +246,23 @@ class Sonido13PianoProcessor extends AudioWorkletProcessor {
     }
   }
 
+  setSostenuto(isDown) {
+    const down = !!isDown;
+    if (down && !this.sostenutoPedal) {
+      // Capture only voices currently held by fingers
+      for (let i = 0; i < MAX_VOICES; i++) {
+        if (this.voices[i].active && this.voices[i].held) {
+          this.voices[i].sostenuto = true;
+        }
+      }
+    } else if (!down) {
+      for (let i = 0; i < MAX_VOICES; i++) {
+        this.voices[i].sostenuto = false;
+      }
+    }
+    this.sostenutoPedal = down;
+  }
+
   process(_inputs, outputs) {
     const out = outputs[0];
     if (!out || out.length < 2) return true;
@@ -259,7 +283,7 @@ class Sonido13PianoProcessor extends AudioWorkletProcessor {
         if (!v.active) continue;
         v.age++;
 
-        const isDamping = !v.held && !v.sustained;
+        const isDamping = !v.held && !v.sustained && !v.sostenuto;
         let voiceOut = 0;
         let maxAmp = 0;
 

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="96" fill="#161310"/>
+  <rect x="28" y="28" width="456" height="456" rx="76" fill="none" stroke="#d4af6a" stroke-width="14"/>
+  <rect x="76" y="268" width="360" height="156" rx="14" fill="#f4efe4"/>
+  <line x1="136" y1="268" x2="136" y2="424" stroke="#8c8273" stroke-width="4"/>
+  <line x1="196" y1="268" x2="196" y2="424" stroke="#8c8273" stroke-width="4"/>
+  <line x1="256" y1="268" x2="256" y2="424" stroke="#8c8273" stroke-width="4"/>
+  <line x1="316" y1="268" x2="316" y2="424" stroke="#8c8273" stroke-width="4"/>
+  <line x1="376" y1="268" x2="376" y2="424" stroke="#8c8273" stroke-width="4"/>
+  <rect x="118" y="268" width="36" height="96" rx="5" fill="#161310"/>
+  <rect x="178" y="268" width="36" height="96" rx="5" fill="#161310"/>
+  <rect x="298" y="268" width="36" height="96" rx="5" fill="#161310"/>
+  <rect x="358" y="268" width="36" height="96" rx="5" fill="#161310"/>
+  <circle cx="106" cy="292" r="8" fill="#d4af6a"/>
+  <text x="256" y="198" text-anchor="middle" font-family="Georgia,serif" font-size="136" font-weight="bold" fill="#f2d28b">13</text>
+</svg>

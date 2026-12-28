@@ -11,6 +11,7 @@ export class HarpCanvas {
   private waveBuf: Float32Array<ArrayBuffer> = new Float32Array(256);
   private rafId = 0;
   private sustainDown = false;
+  private onResize = () => this.resize();
 
   constructor(canvas: HTMLCanvasElement, variant: InstrumentVariant, keys: KeyInfo[]) {
     this.canvas = canvas;
@@ -20,7 +21,7 @@ export class HarpCanvas {
     this.variant = variant;
     this.keys = keys;
     this.resize();
-    window.addEventListener('resize', () => this.resize());
+    window.addEventListener('resize', this.onResize);
     this.start();
   }
 
@@ -66,7 +67,9 @@ export class HarpCanvas {
 
   private start(): void {
     const loop = () => {
-      this.draw();
+      if (!document.hidden && this.canvas.offsetParent !== null) {
+        this.draw();
+      }
       this.rafId = requestAnimationFrame(loop);
     };
     this.rafId = requestAnimationFrame(loop);
@@ -74,6 +77,7 @@ export class HarpCanvas {
 
   destroy(): void {
     cancelAnimationFrame(this.rafId);
+    window.removeEventListener('resize', this.onResize);
   }
 
   private draw(): void {

@@ -366,11 +366,12 @@ body {
 
 .progress-track {
   width: 150px;
-  height: 5px;
+  height: 7px;
   background: #090807;
   border-radius: 99px;
   overflow: hidden;
-  border: 1px solid rgba(212, 175, 106, 0.2);
+  border: 1px solid rgba(212, 175, 106, 0.28);
+  cursor: pointer;
 }
 
 .progress-fill {

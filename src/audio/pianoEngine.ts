@@ -98,6 +98,11 @@ export class PianoEngine {
     this.worklet.port.postMessage({ type: 'sustain', value: down });
   }
 
+  setSostenuto(down: boolean): void {
+    if (!this.worklet) return;
+    this.worklet.port.postMessage({ type: 'sostenuto', value: down });
+  }
+
   setUnaCorda(down: boolean): void {
     if (!this.worklet) return;
     this.worklet.port.postMessage({ type: 'unaCorda', value: down });

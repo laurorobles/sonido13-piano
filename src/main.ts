@@ -30,9 +30,10 @@ let showCarrilloNumbers = true;
 let showQwertyHints = true;
 let showPieceDossier = true;
 let autoSwitchPieceVariant = true;
-let keyboardZoom = window.innerWidth <= 760 ? 2.6 : 1.0;
+let keyboardZoom = window.innerWidth <= 760 ? 3.6 : 1.0;
 let qwertyBaseIndex = 39; // C4 on 88-key board; Z/X shifts by ±12 keys
 let sustainDown = false;
+let sostenutoDown = false;
 let unaCordaDown = false;
 let midiConnected = false;
 
@@ -202,13 +203,25 @@ function setSustain(down: boolean): void {
   sustainDown = down;
   engine.setSustain(down);
   harp?.setSustain(down);
-  document.getElementById('pedal-sustain')?.classList.toggle('active', down);
+  const el = document.getElementById('pedal-sustain');
+  el?.classList.toggle('active', down);
+  el?.setAttribute('aria-pressed', String(down));
+}
+
+function setSostenuto(down: boolean): void {
+  sostenutoDown = down;
+  engine.setSostenuto(down);
+  const el = document.getElementById('pedal-sostenuto');
+  el?.classList.toggle('active', down);
+  el?.setAttribute('aria-pressed', String(down));
 }
 
 function setUnaCorda(down: boolean): void {
   unaCordaDown = down;
   engine.setUnaCorda(down);
-  document.getElementById('pedal-unacorda')?.classList.toggle('active', down);
+  const el = document.getElementById('pedal-unacorda');
+  el?.classList.toggle('active', down);
+  el?.setAttribute('aria-pressed', String(down));
 }
 
 function updateKeyVisual(keyIndex: number, isActive: boolean): void {
@@ -336,7 +349,7 @@ function startRollLoop(): void {
   cancelAnimationFrame(rollRaf);
   const drawRoll = () => {
     const canvas = document.getElementById('roll-canvas') as HTMLCanvasElement | null;
-    if (canvas) {
+    if (canvas && !document.hidden && canvas.offsetParent !== null) {
       const ctx = canvas.getContext('2d');
       if (ctx) {
         const w = canvas.clientWidth;
@@ -530,8 +543,27 @@ function applyVariantLive(vId: VariantId): void {
   updatePianolaUi();
 }
 
+function seekPianola(ratio: number): void {
+  const piece = getSelectedPiece();
+  const clamped = Math.max(0, Math.min(1, ratio));
+  pianolaTime = clamped * piece.durationSec;
+  scheduledOffs.forEach((_t, kIdx) => triggerNoteOff(kIdx));
+  scheduledOffs.clear();
+  triggeredEvents.clear();
+  currentLiveCallout = '';
+  for (let i = 0; i < piece.events.length; i++) {
+    const ev = piece.events[i];
+    if (ev.timeSec < pianolaTime) {
+      triggeredEvents.add(i);
+      const c = lang === 'es' ? ev.labelEs : ev.labelEn;
+      if (c) currentLiveCallout = c;
+    }
+  }
+  updatePianolaUi();
+}
+
 function applyKeyboardZoom(newZoom: number): void {
-  const clamped = Math.max(1.0, Math.min(2.6, Math.round(newZoom * 10) / 10));
+  const clamped = Math.max(1.0, Math.min(4.2, Math.round(newZoom * 10) / 10));
   const scrollEl = document.querySelector('.keyboard-scroll') as HTMLElement | null;
   const track = document.getElementById('keyboard-track');
   const rollTrack = document.getElementById('roll-track');
@@ -582,6 +614,13 @@ function setMobileTab(tab: MobileTab): void {
   document.querySelectorAll('#mobile-tab-bar [data-tab]').forEach((b) => {
     b.classList.toggle('active', (b as HTMLElement).dataset.tab === tab);
   });
+  if (tab === 'settings') {
+    const adv = document.getElementById('advanced-panel') as HTMLDetailsElement | null;
+    if (adv) {
+      adv.open = true;
+      advancedOpen = true;
+    }
+  }
   if (tab === 'play') {
     requestAnimationFrame(() => updateMinimapThumb());
   }
@@ -994,15 +1033,15 @@ function renderApp(): void {
             <span style="color:var(--gold-bright)">${txt.eduOctaveLegend}</span>
           </div>
           <div class="pedals-center">
-            <button class="pedal-btn ${unaCordaDown ? 'active' : ''}" id="pedal-unacorda">
+            <button class="pedal-btn ${unaCordaDown ? 'active' : ''}" id="pedal-unacorda" aria-pressed="${unaCordaDown}">
               <div class="pedal-brass"></div>
               <span>${txt.pedalUnaCorda}</span>
             </button>
-            <button class="pedal-btn" id="pedal-sostenuto">
+            <button class="pedal-btn ${sostenutoDown ? 'active' : ''}" id="pedal-sostenuto" aria-pressed="${sostenutoDown}">
               <div class="pedal-brass"></div>
               <span>${txt.pedalSostenuto}</span>
             </button>
-            <button class="pedal-btn ${sustainDown ? 'active' : ''}" id="pedal-sustain">
+            <button class="pedal-btn ${sustainDown ? 'active' : ''}" id="pedal-sustain" aria-pressed="${sustainDown}">
               <div class="pedal-brass"></div>
               <span>${txt.pedalSustain}</span>
             </button>
@@ -1353,6 +1392,11 @@ function bindEvents(): void {
 
   document.getElementById('btn-pianola-play')?.addEventListener('click', () => togglePianola());
   document.getElementById('btn-pianola-stop')?.addEventListener('click', () => stopPianola());
+  document.querySelector('.progress-track')?.addEventListener('pointerdown', (e) => {
+    const el = e.currentTarget as HTMLElement;
+    const r = el.getBoundingClientRect();
+    seekPianola(((e as PointerEvent).clientX - r.left) / r.width);
+  });
 
   document.getElementById('btn-export')?.addEventListener('click', () => {
     const scl = generateScalaScl(currentVariant);
@@ -1375,6 +1419,7 @@ function bindEvents(): void {
   });
 
   document.getElementById('pedal-sustain')?.addEventListener('click', () => setSustain(!sustainDown));
+  document.getElementById('pedal-sostenuto')?.addEventListener('click', () => setSostenuto(!sostenutoDown));
   document.getElementById('pedal-unacorda')?.addEventListener('click', () => setUnaCorda(!unaCordaDown));
   document.getElementById('btn-oct-down')?.addEventListener('click', () => shiftQwertyRegister(-12));
   document.getElementById('btn-oct-up')?.addEventListener('click', () => shiftQwertyRegister(12));
@@ -1480,6 +1525,12 @@ function bindEvents(): void {
 }
 
 window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    ['modal-guide', 'modal-research', 'modal-lab'].forEach((id) => {
+      document.getElementById(id)?.classList.add('hidden');
+    });
+    return;
+  }
   if (e.repeat) return;
   const tag = (e.target as HTMLElement)?.tagName;
   if (tag === 'INPUT' || tag === 'TEXTAREA') return;
@@ -1559,3 +1610,10 @@ if (window.innerWidth <= 760) {
   });
 }
 maybeShowWelcome(() => lang, setMobileTab);
+
+// Register offline PWA Service Worker in production
+if ('serviceWorker' in navigator && import.meta.env.PROD) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => {});
+  });
+}

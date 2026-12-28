@@ -2,6 +2,14 @@
 
 Todos los cambios notables de este proyecto se documentan en este archivo.
 
+## [1.2.0] — 2026-12-28
+
+### Versión móvil completa, recorrido guiado, Sostenuto real y PWA offline
+- **Interfaz móvil dedicada (`<= 760px`):** Barra inferior de 4 pestañas (*Tocar*, *Escuchar*, *Aprender*, *Ajustes*), mini-reproductor persistente con comparador `⇄ Normal`, selector rápido de los 5 pianos de Carrillo, minimapa interactivo de 88 teclas con botones de octava (`−18` / `+18`), modo horizontal y teclado multitáctil real (`pointerId`) ampliado (`3.6×`).
+- **Bienvenida y recorrido guiado opcional (`src/ui/tour.ts`):** Walkthrough interactivo adaptable a escritorio (8 pasos) y teléfono (4 pasos).
+- **Motor DSP y rendimiento:** Implementación real del pedal **Sostenuto**, resonancia simpática completa para **24-EDO**, eliminación de fuga de listeners `resize` en `HarpCanvas`, pausa automática de canvas fuera de pantalla para ahorro de batería y barra de progreso interactiva (*scrubbing*) en la Pianola.
+- **PWA offline y accesibilidad:** Service Worker (`public/sw.js`), icono vectorial cuadrado (`public/icon.svg`), cierre de modales con `Escape` y atributos `aria-pressed`.
+
 ## [1.1.0] — 2026-11-26
 
 ### Rediseño de consola centrada de geometría fija y fichas musicológicas extendidas
