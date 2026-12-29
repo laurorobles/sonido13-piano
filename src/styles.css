@@ -256,6 +256,30 @@ body {
   white-space: nowrap;
 }
 
+.piano-info-bar {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 0.75rem;
+  line-height: 1.42;
+  color: var(--text-soft);
+  padding: 2px 2px 6px;
+  border-bottom: 1px solid rgba(212, 175, 106, 0.12);
+}
+
+.pi-tag {
+  background: rgba(212, 175, 106, 0.16);
+  border: 1px solid rgba(212, 175, 106, 0.35);
+  color: var(--gold-bright);
+  border-radius: 4px;
+  padding: 1px 6px;
+  font-family: var(--mono);
+  font-size: 0.65rem;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
 /* Repertoire Pills & Fixed-Width Transport */
 .rep-top-row {
   display: flex;
@@ -1337,7 +1361,8 @@ details.advanced[open] > summary {
   .app-shell[data-mobile-tab='listen'] .mobile-learn-panel,
   .app-shell[data-mobile-tab='listen'] #advanced-panel,
   .app-shell[data-mobile-tab='listen'] .footer-credits,
-  .app-shell[data-mobile-tab='listen'] .instrument-selector-row {
+  .app-shell[data-mobile-tab='listen'] .instrument-selector-row,
+  .app-shell[data-mobile-tab='listen'] .piano-info-bar {
     display: none;
   }
 

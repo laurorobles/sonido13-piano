@@ -868,6 +868,19 @@ function renderApp(): void {
           </div>
         </div>
 
+        <div class="piano-info-bar" id="piano-info-bar">
+          <span class="pi-tag">${
+            v.sauterNumber !== null
+              ? lang === 'es'
+                ? `Sauter 1958 · #${v.sauterNumber}/15`
+                : `Sauter 1958 · #${v.sauterNumber}/15`
+              : lang === 'es'
+                ? 'Referencia'
+                : 'Reference'
+          }</span>
+          <span>${lang === 'es' ? v.infoEs : v.infoEn}</span>
+        </div>
+
         <div class="rep-pills">
           ${[...PIANOLA_PIECES, ...(customMidiPiece ? [customMidiPiece] : [])]
             .map(
